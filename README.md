@@ -204,7 +204,7 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Bot:LoginCode` | — | The login code of the bot, for the first start. Keep it out of the repository: user secrets or the environment. |
 | `Bot:Avatar:Path` | — | An image (PNG, JPEG, WebP, an animated GIF) put on the profile at login, relative to the folder of the bot or absolute. Empty leaves the avatar on the server as it is. |
 | `Bot:Avatar:Force` | `false` | `false` sets the avatar only when the profile has none, so one changed in the client stays; `true` replaces any avatar on the server at every login. |
-| `Moderation:Enabled` | `false` (`true` in `appsettings.json`) | Turns moderation on. |
+| `Moderation:Enabled` | `false` | Turns moderation on. |
 | `Moderation:WordsFile` | — | The list of words, relative to the folder of the bot or absolute. Required with moderation on. |
 | `Moderation:Chats:Mode` | `All` | `All` moderates every server channel, `Include` only the ones in `Ids`, `Exclude` all but them. |
 | `Moderation:Chats:Ids` | — | Channel ids, as the bot logs them at start. Required with `Include`. |
@@ -217,7 +217,7 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Moderation:Notify:ChatText`, `DirectText` | the ones of `Bot:Language` | Your own warnings, in place of the ones of the language, with `{user}`, `{chat}`, `{duration}`, `{until}`, `{strike}` and `{reason}`. In `ChatText`, `{user}` is a mention of the author; in `DirectText`, their name. `{reason}` is the kind of violation: "a forbidden word", or the category of the model. The word itself is never shown. |
 | `Moderation:Notify:TimeZone` | the machine's | The zone of `{until}`, as `Europe/Moscow`; the container runs in UTC. |
 | `Moderation:LogChatId` | — | The channel of the moderators, where each decision is written. Empty for none. |
-| `Moderation:Ai:Mode` | `Off` (`Shadow` in `appsettings.json`) | `Off`; `Shadow` reports what the model would do, nothing else; `Enforce` acts on it. |
+| `Moderation:Ai:Mode` | `Off` | `Off`; `Shadow` reports what the model would do, nothing else; `Enforce` acts on it. |
 | `Moderation:Ai:Endpoint` | — | The OpenAI-compatible API with its version, as `http://192.168.1.50:11434/v1`. Required with the model on. |
 | `Moderation:Ai:Model` | — | The model as the server names it. Required with the model on. |
 | `Moderation:Ai:ApiKey` | — | A bearer token, for a cloud service. Keep it out of the repository: user secrets or the environment. |
