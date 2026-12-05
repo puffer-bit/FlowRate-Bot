@@ -204,7 +204,7 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Bot:LoginCode` | — | The login code of the bot, for the first start. Keep it out of the repository: user secrets or the environment. |
 | `Bot:Avatar:Path` | — | An image (PNG, JPEG, WebP, an animated GIF) put on the profile at login, relative to the folder of the bot or absolute. Empty leaves the avatar on the server as it is. |
 | `Bot:Avatar:Force` | `false` | `false` sets the avatar only when the profile has none, so one changed in the client stays; `true` replaces any avatar on the server at every login. |
-| `Moderation:Enabled` | `false` | Turns moderation on. |
+| `Moderation:Enabled` | `false` (`true` in `appsettings.json`) | Turns moderation on. |
 | `Moderation:WordsFile` | — | The list of words, relative to the folder of the bot or absolute. Required with moderation on. |
 | `Moderation:Chats:Mode` | `All` | `All` moderates every server channel, `Include` only the ones in `Ids`, `Exclude` all but them. |
 | `Moderation:Chats:Ids` | — | Channel ids, as the bot logs them at start. Required with `Include`. |
