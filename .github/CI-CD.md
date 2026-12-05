@@ -32,7 +32,8 @@ These settings are managed in GitHub, separately from workflow YAML:
 - Ruleset `main` covers the default branch and every `*/main`: no deletion or force push; a pull request with one
   approval, dismissed by a new push, the last push approved by someone else, conversations resolved; required checks
   `Tests`, `Docker image` and `CLA`. Admins can bypass; required check names follow each repository's actual jobs.
-- Ruleset `release tags` covers `v*`: only admins and the release workflow create, move or delete them.
+- Ruleset `release tags` covers `v*`: only admins move or delete them. Creation stays open, as a personal
+  repository cannot let the release workflow bypass a ruleset; publishing is held by the environment instead.
 - `.github/CODEOWNERS` requests the review of `puffer-bit`; merged branches are deleted; private vulnerability
   reporting is on.
 
