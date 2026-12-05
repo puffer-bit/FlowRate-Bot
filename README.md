@@ -1,6 +1,14 @@
 > [!WARNING]
 > FlowRate Bot is still under development. Bugs, incomplete features, and breaking changes may occur.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/AppIcons/RobotHead/svg/wordmark-on-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/AppIcons/RobotHead/svg/wordmark-on-light.svg">
+    <img src="assets/AppIcons/RobotHead/svg/wordmark-on-light.svg" alt="FlowRate Bot" width="720">
+  </picture>
+</p>
+
 # FlowRate Bot
 
 A bot for a self-hosted FlowRate server. It logs in as a bot account, answers commands in any chat it can see
