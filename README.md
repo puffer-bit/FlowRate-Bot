@@ -180,4 +180,5 @@ For building and running from source, see [DEVELOPMENT.md](DEVELOPMENT.md).
 ## License
 
 FlowRate Bot is licensed under the [GNU Affero General Public License v3.0](LICENSE). Contributions require the
-[contributor license agreement](CLA.md).
+[contributor license agreement](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md) for how to make one, and
+[SECURITY.md](SECURITY.md) to report a vulnerability.
