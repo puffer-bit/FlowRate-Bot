@@ -4,6 +4,9 @@
 #
 # The build is build.yml; the release goes on the commit that was built. The description is the one GitHub
 # generates (the changes since the previous release).
+#
+# The Tag job runs in the environment "release", which only main and */main may use and which waits for the
+# approval of the maintainer: nothing is tagged, pushed or published before it.
 name: Release
 
 on:
@@ -34,6 +37,7 @@ jobs:
     name: Tag
     needs: validate
     runs-on: ubuntu-24.04
+    environment: release
     outputs:
       release: ${{ steps.tag.outputs.release }}
     steps:

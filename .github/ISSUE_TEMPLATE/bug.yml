@@ -1,0 +1,46 @@
+name: Bug
+description: The bot does something wrong or stops
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste the login code, the `data/` folder or other secrets. Report a vulnerability privately, see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: As the bot logs it at start, or the image tag
+      placeholder: 0.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: run
+    attributes:
+      label: Run as
+      options: [Docker, Linux archive, From source]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: The changed keys of appsettings.json or .env, without the login code and API keys
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      render: text
