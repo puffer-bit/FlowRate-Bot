@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+using Bot.Ai;
 using Bot.Core.Commands;
 using Bot.Localization;
 using Bot.Core.Moderation;
@@ -29,10 +30,6 @@ sealed class ModerationService(
     TimeProvider time,
     ILogger<ModerationService> logger)
 {
-    // A model failing this many times in a row is left alone for the pause, then tried again with one message
-    const int FailuresToPause = 3;
-    static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
-
     readonly ConcurrentDictionary<int, ChatSessionModel> _chats = new();
     // Messages already acted on: an edit or a reaction raises a message again
     readonly ConcurrentDictionary<long, byte> _handled = new();
@@ -44,11 +41,11 @@ sealed class ModerationService(
     int _me;
 
     // Set by AttachAsync with the model on, else null
-    IMessageClassifier? _classifier;
+    ResilientClassifier? _model;
     Channel<Job>? _queue;
-    readonly CircuitBreaker _breaker = new(FailuresToPause, Pause);
-    long _checked, _flagged, _dropped;
+    // Messages waiting for the model, and the ones not queued as it was full
     int _queued;
+    long _queueFull;
 
     sealed record Job(ChatSessionModel Chat, ChatMessageModel Message, string Text);
 
@@ -99,7 +96,7 @@ sealed class ModerationService(
         if (ai.Mode == AiMode.Off)
             return;
 
-        _classifier = new OpenAiCompatibleClassifier(ai);
+        _model = new ResilientClassifier(new OpenAiCompatibleClassifier(ai.Connection()), time);
         _queue = Channel.CreateBounded<Job>(new BoundedChannelOptions(ai.QueueSize)
         {
             FullMode = BoundedChannelFullMode.Wait,
@@ -186,7 +183,7 @@ sealed class ModerationService(
             return;
         }
         // Once per hundred, so a flood does not flood the log too
-        if (Interlocked.Increment(ref _dropped) % 100 == 1)
+        if (Interlocked.Increment(ref _queueFull) % 100 == 1)
             logger.LogWarning("Moderation: the queue of the model is full, messages are checked by the list only");
     }
 
@@ -202,15 +199,9 @@ sealed class ModerationService(
                     // Acted on meanwhile: an edit with a forbidden word
                     if (_handled.ContainsKey(Key(job.Chat.Id, job.Message.Id)))
                         continue;
-                    var (answered, violation) = await AskAsync(job.Text, force: false, stopping);
-                    if (!answered)
-                    {
-                        Interlocked.Increment(ref _dropped);
+                    // Not answered: the list of words has already passed it
+                    if ((await AskAsync(job.Text, force: false, stopping)).Violation is not { } violation)
                         continue;
-                    }
-                    if (violation == null)
-                        continue;
-                    Interlocked.Increment(ref _flagged);
                     await DecideAsync(job.Chat, job.Message, violation, options.Value.Ai.Mode == AiMode.Shadow);
                 }
                 catch (Exception e) when (!stopping.IsCancellationRequested)
@@ -225,32 +216,24 @@ sealed class ModerationService(
         }
     }
 
-    /// <summary>Asks the model. Not answered while it is taken as unavailable, unless forced.</summary>
-    async Task<(bool Answered, Violation? Violation)> AskAsync(string text, bool force, CancellationToken cancel)
+    /// <summary>Asks the model, and tells in the log and the channel of the moderators when it is lost or back.</summary>
+    async Task<ClassifierAnswer> AskAsync(string text, bool force, CancellationToken cancel)
     {
-        if (!force && !_breaker.CanTry(time.GetUtcNow()))
-            return (false, null);
-        try
+        var answer = await _model!.AskAsync(text, force, cancel);
+        if (answer.Error != null)
+            logger.LogWarning("Moderation: the model did not answer: {Error}", answer.Error);
+        switch (answer.Change)
         {
-            var violation = await _classifier!.ClassifyAsync(text, cancel);
-            Interlocked.Increment(ref _checked);
-            if (_breaker.Succeeded())
-            {
-                logger.LogInformation("Moderation: the model answers again");
-                await ReportAsync(ModerationReport.AiAvailable(texts));
-            }
-            return (true, violation);
-        }
-        catch (Exception e) when (!cancel.IsCancellationRequested)
-        {
-            logger.LogWarning("Moderation: the model did not answer: {Error}", e.Message);
-            if (_breaker.Failed(time.GetUtcNow()))
-            {
+            case Availability.Lost:
                 logger.LogWarning("Moderation: the model is taken as unavailable, only the list of words is checked");
                 await ReportAsync(ModerationReport.AiUnavailable(texts, options.Value.Ai.Endpoint!));
-            }
-            return (false, null);
+                break;
+            case Availability.Restored:
+                logger.LogInformation("Moderation: the model answers again");
+                await ReportAsync(ModerationReport.AiAvailable(texts));
+                break;
         }
+        return answer;
     }
 
     /// <summary>Decides about a violation found by the list or the model, and acts on it unless in shadow mode.</summary>
@@ -321,7 +304,7 @@ sealed class ModerationService(
     /// <summary>The reply to an /ai command of the user.</summary>
     public async Task<string> AiReplyAsync(int userId, AiCommand command, AiCommands replies)
     {
-        if (_classifier == null)
+        if (_model == null)
             return replies.Off();
         if (!await IsModeratorAsync(userId))
             return replies.NotAllowed();
@@ -330,13 +313,12 @@ sealed class ModerationService(
         {
             case AiCommand.Status:
                 var ai = options.Value.Ai;
-                return replies.Status(new AiStatus(ai.Mode, ai.Model!, ai.Endpoint!, !_breaker.IsOpen,
-                    Interlocked.Read(ref _checked), Interlocked.Read(ref _flagged), Volatile.Read(ref _queued),
-                    Interlocked.Read(ref _dropped)));
+                return replies.Status(new AiStatus(ai.Mode, ai.Model!, ai.Endpoint!, _model.Available, _model.Checked,
+                    _model.Flagged, Volatile.Read(ref _queued), _model.Skipped + Interlocked.Read(ref _queueFull)));
             case AiCommand.Test test:
                 // Asked even while taken as unavailable: a moderator may check that it is back
-                var (answered, violation) = await AskAsync(test.Text, force: true, application.ApplicationStopping);
-                return answered ? replies.TestResult(violation) : replies.TestFailed();
+                var answer = await AskAsync(test.Text, force: true, application.ApplicationStopping);
+                return answer.Answered ? replies.TestResult(answer.Violation) : replies.TestFailed();
             default:
                 return replies.Usage();
         }

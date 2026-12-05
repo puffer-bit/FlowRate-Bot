@@ -1,6 +1,6 @@
-using Bot.Core.Moderation;
+using Bot.Ai;
 
-namespace Bot.Core.Tests.Moderation;
+namespace Bot.Ai.Tests;
 
 public class CircuitBreakerTests
 {

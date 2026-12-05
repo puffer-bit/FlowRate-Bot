@@ -1,3 +1,4 @@
+using Bot.Ai;
 using Bot.Core.Commands;
 using Bot.Core.Moderation;
 using Microsoft.Extensions.Options;
@@ -42,7 +43,7 @@ sealed class ModerationOptions
 
 /// <summary>
 /// The "Moderation:Ai" section: a guard model behind an OpenAI-compatible API (Ollama, LM Studio, llama.cpp, vLLM, a
-/// cloud service) that checks the messages the list of words lets through.
+/// cloud service) that checks the messages the list of words lets through; reached by Bot.Ai.
 /// </summary>
 sealed class AiOptions
 {
@@ -65,6 +66,11 @@ sealed class AiOptions
 
     /// <summary>What is done about a message the model is not sure about.</summary>
     public ControversialAction Controversial { get; set; } = ControversialAction.Log;
+
+    /// <summary>The connection of Bot.Ai, from settings the validator has passed.</summary>
+    public AiConnection Connection() =>
+        new(new Uri(Endpoint!), Model!, string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey,
+            TimeSpan.FromSeconds(TimeoutSeconds));
 }
 
 /// <summary>The "Moderation:Chats" section: the server channels moderated, by id.</summary>

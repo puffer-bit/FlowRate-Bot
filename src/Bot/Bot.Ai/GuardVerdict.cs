@@ -1,4 +1,6 @@
-namespace Bot.Core.Moderation;
+using Bot.Core.Moderation;
+
+namespace Bot.Ai;
 
 /// <summary>
 /// Reads the answer of a guard model in the format of Qwen3Guard:

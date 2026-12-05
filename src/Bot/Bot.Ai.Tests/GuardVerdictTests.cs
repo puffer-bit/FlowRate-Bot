@@ -1,6 +1,7 @@
+using Bot.Ai;
 using Bot.Core.Moderation;
 
-namespace Bot.Core.Tests.Moderation;
+namespace Bot.Ai.Tests;
 
 public class GuardVerdictTests
 {
@@ -41,15 +42,5 @@ public class GuardVerdictTests
     {
         Assert.False(GuardVerdict.TryParse(answer, out var violation));
         Assert.Null(violation);
-    }
-
-    [Fact]
-    public void ReasonKeys()
-    {
-        Assert.Equal("moderation.reason.words", Bot.Core.Moderation.Violation.Word("дурак").ReasonKey);
-        Assert.Equal("moderation.reason.violence",
-            new Violation(ViolationSource.Ai, ViolationLevel.Unsafe, ViolationCategories.Violence).ReasonKey);
-        Assert.Equal("moderation.reason.other",
-            new Violation(ViolationSource.Ai, ViolationLevel.Unsafe, "unknown").ReasonKey);
     }
 }

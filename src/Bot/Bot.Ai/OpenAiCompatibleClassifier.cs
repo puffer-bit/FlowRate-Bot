@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Bot.Core.Moderation;
 
-namespace Bot.Worker.Moderation;
+namespace Bot.Ai;
 
 /// <summary>
 /// Asks a guard model (Qwen3Guard) behind an OpenAI-compatible chat API about one message: Ollama, LM Studio,
@@ -12,7 +12,7 @@ namespace Bot.Worker.Moderation;
 /// model knows its task from its own template, and nothing the user writes can change what the bot does with the
 /// answer, which is read by <see cref="GuardVerdict"/> alone.
 /// </summary>
-sealed class OpenAiCompatibleClassifier : IMessageClassifier
+public sealed class OpenAiCompatibleClassifier : IMessageClassifier
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -22,18 +22,20 @@ sealed class OpenAiCompatibleClassifier : IMessageClassifier
     readonly HttpClient _http;
     readonly string _model;
 
-    public OpenAiCompatibleClassifier(AiOptions options)
+    /// <param name="handler">The HTTP stack, for tests; null for the real one.</param>
+    public OpenAiCompatibleClassifier(AiConnection connection, HttpMessageHandler? handler = null)
     {
-        var endpoint = options.Endpoint!.EndsWith('/') ? options.Endpoint : options.Endpoint + "/";
+        var endpoint = connection.Endpoint.AbsoluteUri;
         // Connections are renewed, so a new address of the host is picked up
-        _http = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        _http = new HttpClient(handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
         {
-            BaseAddress = new Uri(endpoint),
-            Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds)
+            // Relative paths are taken after the version only with a slash at its end
+            BaseAddress = new Uri(endpoint.EndsWith('/') ? endpoint : endpoint + "/"),
+            Timeout = connection.Timeout
         };
-        if (!string.IsNullOrWhiteSpace(options.ApiKey))
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        _model = options.Model!;
+        if (!string.IsNullOrWhiteSpace(connection.ApiKey))
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", connection.ApiKey);
+        _model = connection.Model;
     }
 
     public async Task<Violation?> ClassifyAsync(string text, CancellationToken cancellationToken)

@@ -1,4 +1,4 @@
-namespace Bot.Core.Moderation;
+namespace Bot.Ai;
 
 /// <summary>
 /// Stops asking a model that keeps failing, so that every message does not wait for its timeout: after
