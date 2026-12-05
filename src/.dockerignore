@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.idea/
+**/.vs/
+**/.vscode/
+**/*.user
+**/*.DotSettings.user
+**/Dockerfile
+**/.dockerignore
+# The saved device and its key of a local run
+**/data/

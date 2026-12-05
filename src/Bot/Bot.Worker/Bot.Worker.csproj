@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+    <PropertyGroup>
+        <!-- The version of the bot: in the log at start and in the device list of the server. Raise it with each release -->
+        <Version>0.1.1</Version>
+        <TargetFramework>net10.0</TargetFramework>
+        <!-- The executable of the Linux archive and the dll of the image -->
+        <AssemblyName>FlowRateBot</AssemblyName>
+        <RootNamespace>Bot.Worker</RootNamespace>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <!-- dotnet user-secrets set Bot:LoginCode <code>: the login code stays out of the repository -->
+        <UserSecretsId>flowrate-bot</UserSecretsId>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="FlowRate.Client.Hosting" Version="0.1.0-preview" />
+        <PackageReference Include="FlowRate.Client.Images" Version="0.1.0-preview" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.13" />
+        <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.13" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The saved device and its key of a local run: never in a build, a package or an image -->
+        <Content Remove="data/**" />
+        <None Remove="data/**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The default list of Moderation:WordsFile; Docker mounts its own over it -->
+        <None Update="moderation-words.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Bot.Core\Bot.Core.csproj" />
+    </ItemGroup>
+
+</Project>

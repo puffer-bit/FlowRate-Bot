@@ -1,0 +1,62 @@
+# Tests the bot, including before a release.
+name: Tests
+
+on:
+  # A branch is tested by its pull request, against what it merges into; a push alone runs only on the main
+  # branches, after a merge. A branch without a pull request is tested from the Actions tab
+  push:
+    branches: [main, '*/main']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Tests
+    # Pinned so that a runner image migration does not change the build unannounced
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        working-directory: src
+        run: bash ../.github/scripts/test-dotnet.sh FlowRateBot.sln
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-ubuntu-24.04
+          path: TestResults
+          if-no-files-found: warn
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate the Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build the image
+        run: docker compose build

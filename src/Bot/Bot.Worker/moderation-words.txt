@@ -1,0 +1,12 @@
+# Forbidden words for Moderation:WordsFile. UTF-8, one word a line.
+# Lines starting with # and empty lines are skipped.
+#
+# A word matches whole words only: "stupid" matches "stupid", "STUPID", "stuuupid", "s t u p i d" and
+# "s.t.u.p.i.d", but not "stupidity".
+# A word ending with * matches every word starting with it: "idiot*" matches "idiots", "idiotic".
+# Case does not matter; Latin and Cyrillic letters that look alike count as one ("stupid" with a Cyrillic "о", "р").
+#
+# The file is read when the bot starts: restart it after a change.
+
+stupid
+idiot*

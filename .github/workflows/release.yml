@@ -1,0 +1,100 @@
+# Builds the bot, pushes the image to ghcr.io and publishes a GitHub release with the Linux archives, run by hand
+# from the Actions tab: by default the pre-release v<version>-dev.<UTC yyMMddHHmm>, with prerelease off the release
+# v<version>, which becomes the latest one and moves the latest tag of the image.
+#
+# The build is build.yml; the release goes on the commit that was built. The description is the one GitHub
+# generates (the changes since the previous release).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Pre-release (v<version>-dev.<date>); off publishes v<version> as the latest release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/tests.yml
+
+  tag:
+    name: Tag
+    needs: validate
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.tag.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Bot/Bot.Worker/Bot.Worker.csproj | head -n1)
+          if [[ $PRERELEASE == true ]]; then
+              tag="v$version-dev.$(date -u +%y%m%d%H%M)"
+          else
+              tag="v$version"
+              if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                  echo "::error::The release $tag already exists, raise <Version> in Bot.Worker.csproj"
+                  exit 1
+              fi
+          fi
+          echo "release=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: tag
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      release: ${{ needs.tag.outputs.release }}
+      push: true
+
+  release:
+    name: Publish
+    needs: [tag, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: FlowRateBot-${{ needs.build.outputs.version }}-*
+          path: assets
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          TAG: ${{ needs.tag.outputs.release }}
+        run: |
+          if [[ $PRERELEASE == true ]]; then kind=--prerelease; else kind=--latest; fi
+          ls -l assets
+          gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              "$kind" --title "FlowRate Bot ${TAG#v}" --generate-notes
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          {
+              echo "### [FlowRate Bot ${TAG#v}]($url)"
+              echo
+              echo "- Docker: \`ghcr.io/puffer-bit/flowrate-bot:${TAG#v}\`"
+              echo "- Linux: FlowRateBot-${{ needs.build.outputs.version }}-linux-{x64,arm64}.tar.gz"
+          } >> "$GITHUB_STEP_SUMMARY"

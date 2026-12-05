@@ -1,0 +1,36 @@
+name: flowrate-bot
+
+services:
+  bot:
+    build:
+      context: src
+      dockerfile: Bot/Bot.Worker/Dockerfile
+    # The released image; docker compose up --build builds it from the sources instead
+    image: ghcr.io/puffer-bit/flowrate-bot:${BOT_VERSION:-latest}
+    # The bot exits when the client gives up (server off, device ended); this starts it again
+    restart: unless-stopped
+    # Override the keys of appsettings.json, Section__Key
+    environment:
+      Server__Host: ${SERVER_HOST:?set SERVER_HOST in .env to the address of the server}
+      Server__Port: ${SERVER_PORT:-26666}
+      # Needed on the first start only; the device it adds is kept in the volume
+      Bot__LoginCode: ${BOT_LOGIN_CODE:-}
+      # The language of the replies and warnings: en or ru
+      Bot__Language: ${BOT_LANGUAGE:-ru}
+      # The avatar, put on the profile at login; empty leaves the one on the server
+      Bot__Avatar__Path: ${BOT_AVATAR_PATH:-}
+      Bot__Avatar__Force: ${BOT_AVATAR_FORCE:-false}
+      # Moderation of the server channels; the rest of it (chats, freezes, warnings) is in appsettings.json
+      Moderation__Enabled: ${MODERATION_ENABLED:-false}
+      Moderation__WordsFile: ${MODERATION_WORDS_FILE:-moderation-words.txt}
+      Moderation__Notify__TimeZone: ${MODERATION_TIME_ZONE:-}
+    volumes:
+      # The saved device and its key: whoever reads it may log in as the bot
+      - bot-data:/data
+      # The avatar file, with BOT_AVATAR_PATH=/config/avatar.png in .env
+      # - ./avatar.png:/config/avatar.png:ro
+      # The forbidden words, with MODERATION_WORDS_FILE=/config/moderation-words.txt in .env
+      # - ./moderation-words.txt:/config/moderation-words.txt:ro
+
+volumes:
+  bot-data:

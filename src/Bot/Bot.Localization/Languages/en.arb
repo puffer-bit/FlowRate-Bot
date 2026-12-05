@@ -1,0 +1,32 @@
+{
+  "@@locale": "en",
+  "language.name": "English",
+  "date.shortWithTime": "MM/dd/yyyy HH:mm",
+  "duration.days": "{count} d",
+  "duration.hours": "{count} h",
+  "duration.minutes": "{count} min",
+  "commands.title": "Commands:",
+  "commands.line": "{command} — {description}",
+  "commands.help": "list of commands",
+  "commands.ping": "check that the bot is online",
+  "commands.version": "bot version",
+  "commands.rules": "moderation rules",
+  "commands.ping.reply": "pong",
+  "commands.version.reply": "FlowRate Bot {version}",
+  "rules.off": "Moderation is off.",
+  "rules.notModerated": "This chat is not moderated.",
+  "rules.deleteAndFreeze": "A message with a forbidden word in a server channel is deleted, and its author is frozen",
+  "rules.freeze": "The author of a message with a forbidden word in a server channel is frozen",
+  "rules.single": "{rule} for {duration}.",
+  "rules.ladder": "{rule}. The freeze depends on the number of violations within {window}:",
+  "rules.step": "Violation {number}: {duration}",
+  "rules.lastStep": "Violation {number} and later: {duration}",
+  "moderation.notify.chat": "{user} is frozen for {duration} for breaking the rules.",
+  "@moderation.notify.chat": {
+    "description": "Moderation:Notify:ChatText when it is empty. {user} is a mention of the author; also {chat}, {duration}, {until}, {strike}"
+  },
+  "moderation.notify.direct": "Your message in “{chat}” broke the rules. You cannot write until {until}.",
+  "@moderation.notify.direct": {
+    "description": "Moderation:Notify:DirectText when it is empty. {user} is the name of the author; also {chat}, {duration}, {until}, {strike}"
+  }
+}

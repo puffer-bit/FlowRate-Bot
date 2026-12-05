@@ -1,0 +1,121 @@
+# Builds the bot, run by hand from the Actions tab or called by release.yml:
+# - FlowRateBot-<version>-linux-{x64,arm64}.tar.gz (src/Scripts/bash/publish.sh): self-contained, not AOT, started
+#   with ./FlowRateBot; uploaded as the artifacts of the run;
+# - the Docker image for linux/amd64 and linux/arm64, built on x64 (the Dockerfile publishes across architectures).
+#   With push it goes to ghcr.io/puffer-bit/flowrate-bot:<release without v>, and latest for a release that is not
+#   a pre-release.
+# Nothing is published to a release here; release.yml does it.
+name: Build
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: The release the build is named after (v0.1.1, v0.1.1-dev.2612051504), v<version> when empty
+        type: string
+        default: ""
+      push:
+        description: Push the image to ghcr.io
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: The version of the build, from <Version> of Bot.Worker
+        value: ${{ jobs.version.outputs.version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  IMAGE: ghcr.io/puffer-bit/flowrate-bot
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Bot/Bot.Worker/Bot.Worker.csproj | head -n1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=${RELEASE:-v$version}" >> "$GITHUB_OUTPUT"
+          echo "### FlowRate Bot ${RELEASE:-$version}" >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    name: linux-${{ matrix.arch }}
+    needs: version
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: src/Scripts/bash/publish.sh ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FlowRateBot-${{ needs.version.outputs.version }}-linux-${{ matrix.arch }}
+          path: dist/FlowRateBot-*.tar.gz
+          if-no-files-found: error
+          # Already compressed
+          compression-level: 0
+
+  docker:
+    name: Docker image
+    needs: version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # The runtime stage installs packages for arm64
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH: ${{ inputs.push }}
+          RELEASE: ${{ needs.version.outputs.release }}
+        run: |
+          tags=(-t "$IMAGE:${RELEASE#v}")
+          # A pre-release has a - in its tag and does not move latest
+          [[ $RELEASE == *-* ]] || tags+=(-t "$IMAGE:latest")
+          output=()
+          if [[ $PUSH == true ]]; then
+              echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              output=(--push)
+          fi
+          docker buildx build src -f src/Bot/Bot.Worker/Dockerfile --platform linux/amd64,linux/arm64 \
+              "${tags[@]}" ${output[@]+"${output[@]}"}
+          if [[ $PUSH == true ]]; then
+              printf '### Image\n\n' >> "$GITHUB_STEP_SUMMARY"
+              for tag in "${tags[@]}"; do [[ $tag == -t ]] || echo "- \`$tag\`" >> "$GITHUB_STEP_SUMMARY"; done
+          fi
