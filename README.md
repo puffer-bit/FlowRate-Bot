@@ -74,6 +74,10 @@ log in as the bot.
 
 ### Docker
 
+`.env` holds the settings usually changed for a deployment, and `docker-compose.yml` maps them onto the keys of
+`appsettings.json` built into the image; every other key keeps its value from there (see [Configuration](#configuration)).
+The login code stays in `.env`, out of the repository and the image.
+
 Copy `.env.example` to `.env` next to `docker-compose.yml`, set `SERVER_HOST` and `BOT_LOGIN_CODE`, then:
 
 ```sh

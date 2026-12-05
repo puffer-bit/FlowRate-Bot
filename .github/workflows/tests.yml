@@ -55,8 +55,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # docker-compose.yml requires SERVER_HOST, which a user sets in .env; CI has no .env and checks the example
       - name: Validate the Compose configuration
-        run: docker compose config --quiet
+        run: docker compose --env-file .env.example config --quiet
 
       - name: Build the image
-        run: docker compose build
+        run: docker compose --env-file .env.example build
