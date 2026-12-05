@@ -217,7 +217,7 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Moderation:Notify:ChatText`, `DirectText` | the ones of `Bot:Language` | Your own warnings, in place of the ones of the language, with `{user}`, `{chat}`, `{duration}`, `{until}`, `{strike}` and `{reason}`. In `ChatText`, `{user}` is a mention of the author; in `DirectText`, their name. `{reason}` is the kind of violation: "a forbidden word", or the category of the model. The word itself is never shown. |
 | `Moderation:Notify:TimeZone` | the machine's | The zone of `{until}`, as `Europe/Moscow`; the container runs in UTC. |
 | `Moderation:LogChatId` | — | The channel of the moderators, where each decision is written. Empty for none. |
-| `Moderation:Ai:Mode` | `Off` | `Off`; `Shadow` reports what the model would do, nothing else; `Enforce` acts on it. |
+| `Moderation:Ai:Mode` | `Off` (`Shadow` in `appsettings.json`) | `Off`; `Shadow` reports what the model would do, nothing else; `Enforce` acts on it. |
 | `Moderation:Ai:Endpoint` | — | The OpenAI-compatible API with its version, as `http://192.168.1.50:11434/v1`. Required with the model on. |
 | `Moderation:Ai:Model` | — | The model as the server names it. Required with the model on. |
 | `Moderation:Ai:ApiKey` | — | A bearer token, for a cloud service. Keep it out of the repository: user secrets or the environment. |
