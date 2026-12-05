@@ -11,8 +11,8 @@ using Microsoft.Extensions.Options;
 namespace Bot.Worker;
 
 /// <summary>
-/// Connects to a FlowRate server, answers the commands of <see cref="BotCommands"/> in any chat it can see and starts
-/// <see cref="ModerationService"/>.
+/// Connects to a FlowRate server, answers the commands of <see cref="BotCommands"/> and <see cref="AiCommands"/> in any
+/// chat it can see and starts <see cref="ModerationService"/>.
 /// </summary>
 sealed class ChatBot(
     FlowRateClientFactory factory,
@@ -59,15 +59,22 @@ sealed class ChatBot(
         var settings = moderationOptions.Value;
         var commands = new BotCommands(texts, Version, settings.Enabled
             ? new ModerationRules(settings.FreezeMinutes.Select(m => TimeSpan.FromMinutes(m)).ToList(),
-                TimeSpan.FromHours(settings.StrikeWindowHours), settings.DeleteMessage)
+                TimeSpan.FromHours(settings.StrikeWindowHours), settings.DeleteMessage, settings.Ai.Mode != AiMode.Off)
             : null);
+        var aiCommands = new AiCommands(texts);
 
         // Raised on the socket thread: start the reply and return
         session.TextMessageAdded += (chatId, message) =>
         {
-            if (message.SenderUserId == me || !BotCommands.IsCommand(message.TextContent?.Text))
+            var text = message.TextContent?.Text;
+            if (message.SenderUserId == me)
                 return;
-            _ = AnswerAsync(session, commands, me, chatId, message.TextContent!.Text);
+            if (AiCommands.Parse(text) is { } ai)
+                _ = ReplyAsync(session, me, chatId,
+                    async () => await moderation.AiReplyAsync(message.SenderUserId, ai, aiCommands));
+            else if (BotCommands.IsCommand(text))
+                _ = ReplyAsync(session, me, chatId,
+                    async () => commands.Reply(text, await moderation.CoversAsync(chatId)));
         };
 
         // Until stopped: then the client disconnects as it is disposed
@@ -79,11 +86,11 @@ sealed class ChatBot(
         (typeof(ChatBot).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
          ?? "0.0.0").Split('+')[0];
 
-    async Task AnswerAsync(ICoordinatorSession session, BotCommands commands, int me, int chatId, string command)
+    async Task ReplyAsync(ICoordinatorSession session, int me, int chatId, Func<Task<string?>> reply)
     {
         try
         {
-            if (commands.Reply(command, await moderation.CoversAsync(chatId)) is not { } text)
+            if (await reply() is not { } text)
                 return;
             var result = await session.SendChatMessage(new NewChatMessage
             {

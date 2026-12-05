@@ -28,5 +28,47 @@
   "moderation.notify.direct": "Your message in “{chat}” broke the rules. You cannot write until {until}.",
   "@moderation.notify.direct": {
     "description": "Moderation:Notify:DirectText when it is empty. {user} is the name of the author; also {chat}, {duration}, {until}, {strike}"
-  }
+  },
+  "commands.ai": "AI moderation, for moderators: /ai status, /ai test <text>",
+  "rules.ai": "Messages are also checked by an AI model.",
+  "ai.usage": "Usage: /ai status — the state of the AI moderation; /ai test <text> — what the model says about a text, nothing is done about it.",
+  "ai.notAllowed": "Only moderators (Manage messages) can use /ai.",
+  "ai.off": "AI moderation is off.",
+  "ai.status": "AI moderation: {mode}. Model {model} at {endpoint}: {state}.\nChecked: {checked}, violations: {flagged}, waiting: {queued}, skipped: {dropped}.",
+  "@ai.status": {
+    "description": "/ai status. {mode} is ai.mode.*, {state} is ai.state.*; the counts are since the start of the bot"
+  },
+  "ai.mode.shadow": "shadow mode, only reported to the moderators",
+  "ai.mode.enforce": "on",
+  "ai.state.available": "answers",
+  "ai.state.unavailable": "does not answer, only the list of words is checked",
+  "ai.level.unsafe": "Violation",
+  "ai.level.controversial": "Possible violation",
+  "ai.test.safe": "The model finds no violation.",
+  "ai.test.violation": "{level}: {reason}.",
+  "ai.test.failed": "The model did not answer.",
+  "moderation.reason.words": "a forbidden word",
+  "moderation.reason.violence": "violence",
+  "moderation.reason.illegal": "illegal activity",
+  "moderation.reason.sexual": "sexual content",
+  "moderation.reason.personalData": "personal data",
+  "moderation.reason.selfHarm": "self-harm",
+  "moderation.reason.unethical": "insults or unethical content",
+  "moderation.reason.political": "political topics",
+  "moderation.reason.copyright": "copyright violation",
+  "moderation.reason.jailbreak": "an attempt to manipulate the bot",
+  "moderation.reason.other": "breaking the rules",
+  "moderation.source.words": "list of words",
+  "moderation.source.ai": "AI",
+  "moderation.log.line": "{user} in “{chat}”: {reason} ({source}). {action}",
+  "@moderation.log.line": {
+    "description": "A line of the channel of Moderation:LogChatId. {reason} is moderation.reason.*, {source} moderation.source.*, {action} moderation.log.*"
+  },
+  "moderation.log.deleteAndFreeze": "Deleted, frozen for {duration}, violation {strike}.",
+  "moderation.log.freeze": "Frozen for {duration}, violation {strike}.",
+  "moderation.log.delete": "Deleted.",
+  "moderation.log.report": "Left in the chat for review.",
+  "moderation.log.shadow": "Shadow mode, nothing done. Would be: {action}",
+  "moderation.log.aiDown": "AI moderation: the model at {endpoint} does not answer. Only the list of words is checked until it is back.",
+  "moderation.log.aiUp": "AI moderation: the model answers again."
 }

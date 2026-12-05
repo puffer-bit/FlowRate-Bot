@@ -26,4 +26,16 @@ public class StrikeTrackerTests
         Assert.Equal(2, tracker.Add(1, Start.AddHours(24)));
         Assert.Equal(1, tracker.Add(1, Start.AddHours(60)));
     }
+
+    [Fact]
+    public void PeekRecordsNothing()
+    {
+        var tracker = new StrikeTracker(TimeSpan.FromHours(24));
+        Assert.Equal(1, tracker.Peek(1, Start));
+        tracker.Add(1, Start);
+        Assert.Equal(2, tracker.Peek(1, Start.AddHours(1)));
+        Assert.Equal(2, tracker.Peek(1, Start.AddHours(1)));
+        Assert.Equal(1, tracker.Peek(1, Start.AddHours(25)));
+        Assert.Equal(2, tracker.Add(1, Start.AddHours(1)));
+    }
 }

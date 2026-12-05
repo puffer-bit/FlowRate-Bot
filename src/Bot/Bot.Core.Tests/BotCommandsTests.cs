@@ -26,7 +26,7 @@ public class BotCommandsTests
     public void Help_ListsEveryCommand() =>
         Assert.Equal(
             "Команды:\n/help — список команд\n/ping — проверить, что бот на связи\n/version — версия бота\n"
-            + "/rules — правила модерации",
+            + "/rules — правила модерации\n/ai — ИИ-модерация, для модераторов: /ai status, /ai test <текст>",
             _commands.Reply("/help", true));
 
     [Fact]
@@ -57,6 +57,19 @@ public class BotCommandsTests
         Assert.Equal("За сообщение с запрещённым словом в канале сервера автор замораживается на 30 мин.",
             new BotCommands(Russian, "1.2.3",
                 new ModerationRules([TimeSpan.FromMinutes(30)], TimeSpan.FromHours(24), false)).Reply("/rules", true));
+
+    [Fact]
+    public void Rules_MentionTheModel() =>
+        Assert.Equal("За сообщение с запрещённым словом в канале сервера автор замораживается на 30 мин.\n"
+                     + "Сообщения также проверяет ИИ-модель.",
+            new BotCommands(Russian, "1.2.3",
+                new ModerationRules([TimeSpan.FromMinutes(30)], TimeSpan.FromHours(24), false, Ai: true))
+                .Reply("/rules", true));
+
+    [Fact]
+    public void Rules_ChatNotModerated_DoNotMentionTheModel() =>
+        Assert.Equal("Этот чат не модерируется.",
+            new BotCommands(Russian, "1.2.3", Ladder with { Ai = true }).Reply("/rules", chatModerated: false));
 
     [Fact]
     public void Rules_ChatNotModerated() =>

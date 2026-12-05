@@ -1,10 +1,18 @@
 namespace Bot.Core.Moderation;
 
-/// <summary>What to do about a message that breaks the list.</summary>
-/// <param name="Word">The entry of the list it broke, for the log.</param>
+/// <summary>What to do about a message that breaks the rules.</summary>
+/// <param name="Violation">What it broke, and what found it.</param>
+/// <param name="Delete">Whether to delete the message.</param>
 /// <param name="Strike">The violation of the user within the window it is, from 1; 0 for one not counted.</param>
 /// <param name="Freeze">How long to freeze the author; null for no freeze.</param>
-public sealed record ModerationDecision(string Word, bool Delete, int Strike, TimeSpan? Freeze, DateTimeOffset? Until);
+/// <param name="Shadow">Only to report: nothing is done, nothing is counted.</param>
+public sealed record ModerationDecision(
+    Violation Violation,
+    bool Delete,
+    int Strike,
+    TimeSpan? Freeze,
+    DateTimeOffset? Until,
+    bool Shadow = false);
 
 /// <summary>
 /// Decides about the messages of the server channels. Violations sent while the user is frozen by an earlier one
@@ -13,13 +21,15 @@ public sealed record ModerationDecision(string Word, bool Delete, int Strike, Ti
 /// when the user is no longer frozen there (<see cref="Thawed"/>), so a freeze lifted early or never applied does not
 /// keep the next violations from counting. Thread-safe.
 /// </summary>
+/// <param name="controversial">What is done about a <see cref="ViolationLevel.Controversial"/> violation.</param>
 public sealed class ModerationPolicy(
     WordList words,
     ChatScope scope,
     FreezeLadder ladder,
     StrikeTracker strikes,
     IEnumerable<int> exemptUserIds,
-    bool deleteMessage)
+    bool deleteMessage,
+    ControversialAction controversial = ControversialAction.Log)
 {
     readonly HashSet<int> _exempt = [..exemptUserIds];
     readonly Dictionary<int, Freeze> _frozen = [];
@@ -27,16 +37,50 @@ public sealed class ModerationPolicy(
 
     public ChatScope Scope => scope;
 
-    /// <summary>Null when the message is left alone.</summary>
-    public ModerationDecision? Evaluate(int chatId, int userId, string? text, DateTimeOffset now)
+    /// <summary>Whether the messages of the user in the chat are moderated at all.</summary>
+    public bool Watches(int chatId, int userId) => !_exempt.Contains(userId) && scope.Covers(chatId);
+
+    /// <summary>The violation of the list of words; null for a clean text.</summary>
+    public Violation? Match(string? text) => words.Match(text) is { } entry ? Violation.Word(entry) : null;
+
+    /// <summary>
+    /// Whether a text is worth asking a model about: at least two letters. Emoji, digits and "+" are left to the list.
+    /// </summary>
+    public static bool WorthClassifying(string? text) => text != null && text.Count(char.IsLetter) >= 2;
+
+    /// <summary>Checks the text against the list of words and decides. Null when the message is left alone.</summary>
+    public ModerationDecision? Evaluate(int chatId, int userId, string? text, DateTimeOffset now) =>
+        Watches(chatId, userId) && Match(text) is { } violation ? Decide(chatId, userId, violation, now) : null;
+
+    /// <summary>Decides about a violation found by any source. Null when the message is left alone.</summary>
+    /// <param name="shadow">
+    /// Decide as if, but change nothing: the strike is the one it would be, and the user is not taken as frozen.
+    /// </param>
+    public ModerationDecision? Decide(int chatId, int userId, Violation violation, DateTimeOffset now,
+        bool shadow = false)
     {
-        if (_exempt.Contains(userId) || !scope.Covers(chatId) || words.Match(text) is not { } word)
+        if (!Watches(chatId, userId))
             return null;
+
+        if (violation.Level == ViolationLevel.Controversial)
+            return controversial switch
+            {
+                ControversialAction.Log => new ModerationDecision(violation, Delete: false, 0, null, null, shadow),
+                ControversialAction.Delete => new ModerationDecision(violation, deleteMessage, 0, null, null, shadow),
+                _ => null
+            };
 
         lock (_lock)
         {
             if (_frozen.TryGetValue(userId, out var frozen) && frozen.Until > now)
-                return new ModerationDecision(word, deleteMessage, Strike: 0, Freeze: null, Until: null);
+                return new ModerationDecision(violation, deleteMessage, Strike: 0, Freeze: null, Until: null, shadow);
+
+            if (shadow)
+            {
+                var next = strikes.Peek(userId, now);
+                var would = ladder.For(next);
+                return new ModerationDecision(violation, deleteMessage, next, would, now + would, Shadow: true);
+            }
 
             var strike = strikes.Add(userId, now);
             var freeze = ladder.For(strike);
@@ -46,7 +90,7 @@ public sealed class ModerationPolicy(
                 foreach (var (id, old) in _frozen.ToList())
                     if (old.Until <= now)
                         _frozen.Remove(id);
-            return new ModerationDecision(word, deleteMessage, strike, freeze, until);
+            return new ModerationDecision(violation, deleteMessage, strike, freeze, until);
         }
     }
 

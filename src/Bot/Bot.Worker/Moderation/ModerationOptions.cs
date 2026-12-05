@@ -1,3 +1,4 @@
+using Bot.Core.Commands;
 using Bot.Core.Moderation;
 using Microsoft.Extensions.Options;
 
@@ -29,6 +30,41 @@ sealed class ModerationOptions
     public List<int> ExemptUserIds { get; set; } = [];
 
     public NotifyOptions Notify { get; set; } = new();
+
+    /// <summary>
+    /// The channel of the moderators: what the moderation does, and in shadow mode what it would do, is written
+    /// there. Null for none.
+    /// </summary>
+    public int? LogChatId { get; set; }
+
+    public AiOptions Ai { get; set; } = new();
+}
+
+/// <summary>
+/// The "Moderation:Ai" section: a guard model behind an OpenAI-compatible API (Ollama, LM Studio, llama.cpp, vLLM, a
+/// cloud service) that checks the messages the list of words lets through.
+/// </summary>
+sealed class AiOptions
+{
+    public AiMode Mode { get; set; } = AiMode.Off;
+
+    /// <summary>The base address of the API, with its version: "http://192.168.1.50:11434/v1" for Ollama.</summary>
+    public string? Endpoint { get; set; }
+
+    /// <summary>The model as the server names it: "qwen3guard:0.6b".</summary>
+    public string? Model { get; set; }
+
+    /// <summary>Sent as a bearer token, for a cloud service; empty for a local server.</summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>How long one message may wait for the answer of the model.</summary>
+    public double TimeoutSeconds { get; set; } = 10;
+
+    /// <summary>Messages waiting for the model; past it, new ones are checked by the list of words only.</summary>
+    public int QueueSize { get; set; } = 100;
+
+    /// <summary>What is done about a message the model is not sure about.</summary>
+    public ControversialAction Controversial { get; set; } = ControversialAction.Log;
 }
 
 /// <summary>The "Moderation:Chats" section: the server channels moderated, by id.</summary>
@@ -81,6 +117,22 @@ sealed class ModerationOptionsValidator(IHostEnvironment environment) : IValidat
         if (!string.IsNullOrWhiteSpace(options.Notify.TimeZone)
             && !TimeZoneInfo.TryFindSystemTimeZoneById(options.Notify.TimeZone, out _))
             errors.Add($"Moderation:Notify:TimeZone: unknown zone {options.Notify.TimeZone}");
+        if (options.LogChatId is <= 0)
+            errors.Add("Moderation:LogChatId must be a channel id, above 0");
+
+        var ai = options.Ai;
+        if (ai.Mode != AiMode.Off)
+        {
+            if (!Uri.TryCreate(ai.Endpoint, UriKind.Absolute, out var endpoint)
+                || endpoint.Scheme is not ("http" or "https"))
+                errors.Add($"Moderation:Ai:Endpoint must be an http or https address, not \"{ai.Endpoint}\"");
+            if (string.IsNullOrWhiteSpace(ai.Model))
+                errors.Add("Moderation:Ai:Model is empty");
+            if (ai.TimeoutSeconds is <= 0 or > 300)
+                errors.Add("Moderation:Ai:TimeoutSeconds must be above 0 and at most 300");
+            if (ai.QueueSize < 1)
+                errors.Add("Moderation:Ai:QueueSize must be at least 1");
+        }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }

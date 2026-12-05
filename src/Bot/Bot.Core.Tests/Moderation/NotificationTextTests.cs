@@ -27,4 +27,13 @@ public class NotificationTextTests
             NotificationText.Format(Texts.English.Get(NotificationText.DirectKey), Texts.English, "Bob", "general",
                 TimeSpan.FromMinutes(10), until, 1));
     }
+
+    [Fact]
+    public void Reason()
+    {
+        var until = new DateTimeOffset(2026, 12, 5, 14, 30, 0, TimeSpan.Zero);
+        Assert.Equal("Вася: запрещённое слово",
+            NotificationText.Format("{user}: {reason}", Russian, "Вася", "общий", TimeSpan.FromMinutes(10), until, 1,
+                Russian.Get(Violation.Word("дурак").ReasonKey)));
+    }
 }
