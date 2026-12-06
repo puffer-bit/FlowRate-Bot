@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <!-- The version of the bot: in the log at start and in the device list of the server. Raise it with each release -->
-        <Version>0.1.1</Version>
+        <Version>0.2.1</Version>
         <TargetFramework>net10.0</TargetFramework>
         <!-- The executable of the Linux archive and the dll of the image -->
         <AssemblyName>FlowRateBot</AssemblyName>
@@ -33,6 +33,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Bot.Core\Bot.Core.csproj" />
+        <ProjectReference Include="..\Bot.Ai\Bot.Ai.csproj" />
     </ItemGroup>
 
 </Project>

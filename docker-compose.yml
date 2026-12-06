@@ -24,6 +24,14 @@ services:
       Moderation__Enabled: ${MODERATION_ENABLED:-false}
       Moderation__WordsFile: ${MODERATION_WORDS_FILE:-moderation-words.txt}
       Moderation__Notify__TimeZone: ${MODERATION_TIME_ZONE:-}
+      # The channel of the moderators; empty for none
+      Moderation__LogChatId: ${MODERATION_LOG_CHAT_ID:-}
+      # The AI model that checks what the list of words lets through: Off, Shadow or Enforce
+      Moderation__Ai__Mode: ${MODERATION_AI_MODE:-Off}
+      Moderation__Ai__Endpoint: ${MODERATION_AI_ENDPOINT:-http://127.0.0.1:11434/v1}
+      Moderation__Ai__Model: ${MODERATION_AI_MODEL:-qwen3guard:0.6b}
+      # For a cloud service only; kept in .env, out of the image
+      Moderation__Ai__ApiKey: ${MODERATION_AI_API_KEY:-}
     volumes:
       # The saved device and its key: whoever reads it may log in as the bot
       - bot-data:/data

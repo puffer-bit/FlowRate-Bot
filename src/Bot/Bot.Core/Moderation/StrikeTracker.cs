@@ -32,4 +32,11 @@ public sealed class StrikeTracker(TimeSpan window)
             return times.Count;
         }
     }
+
+    /// <summary>What <see cref="Add"/> would return now, without recording anything.</summary>
+    public int Peek(int userId, DateTimeOffset now)
+    {
+        lock (_lock)
+            return 1 + (_strikes.TryGetValue(userId, out var times) ? times.Count(time => now - time < Window) : 0);
+    }
 }

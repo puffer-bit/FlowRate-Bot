@@ -2,8 +2,15 @@ using Bot.Localization;
 
 namespace Bot.Core.Commands;
 
-/// <summary>What the moderation does, for /rules: the freeze ladder, its window and whether messages are deleted.</summary>
-public sealed record ModerationRules(IReadOnlyList<TimeSpan> Freezes, TimeSpan StrikeWindow, bool DeleteMessage);
+/// <summary>
+/// What the moderation does, for /rules: the freeze ladder, its window, whether messages are deleted and whether a
+/// model reads them too.
+/// </summary>
+public sealed record ModerationRules(
+    IReadOnlyList<TimeSpan> Freezes,
+    TimeSpan StrikeWindow,
+    bool DeleteMessage,
+    bool Ai = false);
 
 /// <summary>The chat commands of the bot and their replies, free of the FlowRate client.</summary>
 /// <param name="texts">The language of the replies.</param>
@@ -11,8 +18,11 @@ public sealed record ModerationRules(IReadOnlyList<TimeSpan> Freezes, TimeSpan S
 /// <param name="rules">What /rules describes; null when moderation is off.</param>
 public sealed class BotCommands(Texts texts, string version, ModerationRules? rules)
 {
-    /// <summary>The commands in the order /help lists them; the description of /name is the text of "commands.name".</summary>
-    public static IReadOnlyList<string> Names { get; } = ["/help", "/ping", "/version", "/rules"];
+    /// <summary>
+    /// The commands in the order /help lists them; the description of /name is the text of "commands.name". /ai takes
+    /// arguments and is answered by <see cref="AiCommands"/>.
+    /// </summary>
+    public static IReadOnlyList<string> Names { get; } = ["/help", "/ping", "/version", "/rules", AiCommands.Name];
 
     /// <summary>Whether a chat message is a command of the bot: one of <see cref="Names"/>, alone in the message.</summary>
     public static bool IsCommand(string? text) => text != null && Names.Contains(text.Trim());
@@ -35,6 +45,12 @@ public sealed class BotCommands(Texts texts, string version, ModerationRules? ru
             texts.Format("commands.line", ("command", name), ("description", texts.Get($"commands.{name[1..]}")))));
 
     string Rules(bool chatModerated)
+    {
+        var text = LadderRules(chatModerated);
+        return rules is { Ai: true, Freezes.Count: > 0 } && chatModerated ? text + "\n" + texts.Get("rules.ai") : text;
+    }
+
+    string LadderRules(bool chatModerated)
     {
         if (rules is not { Freezes.Count: > 0 })
             return texts.Get("rules.off");

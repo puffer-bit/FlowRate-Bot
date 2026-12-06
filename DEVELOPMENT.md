@@ -29,7 +29,8 @@ relative paths start from the project folder; published, from the folder of the 
 Layout:
 
 - `src/Bot/Bot.Localization` — the texts in each language (`Languages/*.arb`), as in the client, tested by `Bot.Localization.Tests`.
-- `src/Bot/Bot.Core` — the commands and their replies, whether to set the avatar, free of the FlowRate client, tested by `Bot.Core.Tests`.
+- `src/Bot/Bot.Core` — the commands and their replies, whether to set the avatar, the moderation decisions, free of the FlowRate client, tested by `Bot.Core.Tests`.
+- `src/Bot/Bot.Ai` — the connection to the AI model of the moderation (OpenAI-compatible HTTP, the verdict of a guard model, the pause of a failing model), tested by `Bot.Ai.Tests` without a model.
 - `src/Bot/Bot.Worker` — the host: connects with `FlowRate.Client.Hosting`, routes chat messages to `Bot.Core`;
   its `Dockerfile` makes the image.
 

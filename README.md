@@ -22,7 +22,9 @@ and moderates the server channels. It is built on the [FlowRate client libraries
 | `/help` | The list of commands |
 | `/ping` | `pong` |
 | `/version` | `FlowRate Bot <version>` |
-| `/rules` | What the moderation does: deletion and the freeze ladder of `Moderation`; in a chat it does not watch (a direct chat, a group, a channel outside `Moderation:Chats`), that the chat is not moderated; or that it is off |
+| `/rules` | What the moderation does: deletion and the freeze ladder of `Moderation`, and whether an AI model checks messages too; in a chat it does not watch (a direct chat, a group, a channel outside `Moderation:Chats`), that the chat is not moderated; or that it is off |
+| `/ai status` | For moderators: the mode of the [AI moderation](#ai-moderation), its model, whether it answers, and the messages checked, flagged, waiting and skipped since the start |
+| `/ai test <text>` | For moderators: what the model says about the text; nothing is done about it |
 
 The replies and the warnings of the moderation are in the language of `Bot:Language`, one for the whole bot. The
 languages are the ARB files of `src/Bot/Bot.Localization/Languages`, as in the client: English and Russian.
@@ -59,6 +61,54 @@ idiot*
 
 Case and ё/е do not matter, nor do Latin letters and digits that look like Cyrillic ones (`a`, `o`, `p`, `0`,
 `3`...), repeated letters and letters spaced out one by one.
+
+### AI moderation
+
+A guard model can check the messages the list of words lets through: insults without a forbidden word, threats,
+personal data. It runs outside the bot, behind an OpenAI-compatible API — [Ollama](https://ollama.com), LM Studio,
+llama.cpp, vLLM, or a cloud service — so the machine of the bot does not run it. The bot is made for
+[Qwen3Guard](https://huggingface.co/Qwen) (`Qwen3Guard-Gen`, 0.6B to 8B), which answers Safe, Controversial or
+Unsafe with a category; another model has to answer in the same format.
+
+- The list of words is checked first, at once; the other messages wait in a queue (`Moderation:Ai:QueueSize`) and
+  are sent to the model one at a time. Edited messages are checked again. Messages with fewer than two letters
+  (emoji, numbers) are not sent.
+- **Unsafe**: as a forbidden word: deleted, the author frozen on the same ladder, warned. `{reason}` in the warnings
+  names the category.
+- **Controversial**: `Moderation:Ai:Controversial`: `None` leaves it, `Log` (default) reports it in the channel of
+  the moderators, `Delete` also deletes it. The author is never frozen nor the violation counted.
+- **Shadow mode** (`Moderation:Ai:Mode` `Shadow`) only reports what the model would do, in `Moderation:LogChatId`:
+  nothing is deleted or counted. Run it before `Enforce`, to see how the model judges your chat.
+- **When the model does not answer** (off, a timeout, an error, an answer of another format), the message is left to
+  the list of words. After three failures in a row the bot stops asking for a minute, then tries one message again;
+  the log and the channel of the moderators say once when the model is gone and once when it is back.
+- The message is sent to the model as it is, without a prompt of the bot: nothing in it changes what the bot does,
+  only the verdict does. With a cloud service, the messages of the moderated channels leave your server: `/rules`
+  says a model checks them.
+
+The channel of the moderators (`Moderation:LogChatId`) receives a line for each decision, of the list or the model:
+who, where, the kind of violation and what was done; for a decision of the model, also the start of the message (up
+to 300 characters), so that it can be judged. A message caught by the list is not quoted: the word is never repeated.
+Give the channel to the moderators only.
+
+`/ai` answers users with **Manage messages** (or **Administrator**) by their roles. A moderator's `/ai test` in a
+moderated channel is not moderated itself; anyone else's is. A direct chat with the bot keeps the test out of the
+channels.
+
+Ollama on another machine of the network:
+
+```sh
+# on the machine of the model
+OLLAMA_HOST=0.0.0.0 OLLAMA_KEEP_ALIVE=24h ollama serve
+ollama pull <a Qwen3Guard-Gen build>     # such as a GGUF of Qwen3Guard-Gen-0.6B from Hugging Face
+```
+
+```json
+"Ai": { "Mode": "Shadow", "Endpoint": "http://192.168.1.50:11434/v1", "Model": "<its name in ollama list>" }
+```
+
+`OLLAMA_HOST=0.0.0.0` opens Ollama to the network, and it has no authentication: keep its port (11434) closed to the
+internet. `OLLAMA_KEEP_ALIVE` keeps the model loaded, else the first message after 5 idle minutes waits for it.
 
 ## Running
 
@@ -129,6 +179,16 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
       "ChatText": "",
       "DirectText": "",
       "TimeZone": "Europe/Moscow"
+    },
+    "LogChatId": 17,
+    "Ai": {
+      "Mode": "Shadow",
+      "Endpoint": "http://192.168.1.50:11434/v1",
+      "Model": "qwen3guard:0.6b",
+      "ApiKey": null,
+      "TimeoutSeconds": 10,
+      "QueueSize": 100,
+      "Controversial": "Log"
     }
   },
   "Storage": { "Directory": "data" }
@@ -154,8 +214,16 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Moderation:ExemptUserIds` | — | Users never moderated. |
 | `Moderation:Notify:Chat` | `true` | A warning in the chat of the violation. |
 | `Moderation:Notify:Direct` | `true` | A warning in a direct message to the author. |
-| `Moderation:Notify:ChatText`, `DirectText` | the ones of `Bot:Language` | Your own warnings, in place of the ones of the language, with `{user}`, `{chat}`, `{duration}`, `{until}` and `{strike}`. In `ChatText`, `{user}` is a mention of the author; in `DirectText`, their name. The word itself is never shown. |
+| `Moderation:Notify:ChatText`, `DirectText` | the ones of `Bot:Language` | Your own warnings, in place of the ones of the language, with `{user}`, `{chat}`, `{duration}`, `{until}`, `{strike}` and `{reason}`. In `ChatText`, `{user}` is a mention of the author; in `DirectText`, their name. `{reason}` is the kind of violation: "a forbidden word", or the category of the model. The word itself is never shown. |
 | `Moderation:Notify:TimeZone` | the machine's | The zone of `{until}`, as `Europe/Moscow`; the container runs in UTC. |
+| `Moderation:LogChatId` | — | The channel of the moderators, where each decision is written. Empty for none. |
+| `Moderation:Ai:Mode` | `Off` | `Off`; `Shadow` reports what the model would do, nothing else; `Enforce` acts on it. |
+| `Moderation:Ai:Endpoint` | — | The OpenAI-compatible API with its version, as `http://192.168.1.50:11434/v1`. Required with the model on. |
+| `Moderation:Ai:Model` | — | The model as the server names it. Required with the model on. |
+| `Moderation:Ai:ApiKey` | — | A bearer token, for a cloud service. Keep it out of the repository: user secrets or the environment. |
+| `Moderation:Ai:TimeoutSeconds` | `10` | How long one message waits for the model. |
+| `Moderation:Ai:QueueSize` | `100` | Messages waiting for the model; past it, new ones are checked by the list only. |
+| `Moderation:Ai:Controversial` | `Log` | What is done about a message the model is not sure about: `None`, `Log` or `Delete`. |
 | `Storage:Directory` | `data` (`/data` in the image) | Where the device and the trusted certificates are kept. Empty keeps them in memory, and each start adds a new device. |
 
 A still image is cut square from its middle and sent as a 256 px WebP, as the client does; an animation goes as it
@@ -163,7 +231,9 @@ is, within the size the server takes. A missing or refused file is logged, and t
 Docker, mount the file (see the commented volume in `docker-compose.yml`) and set `BOT_AVATAR_PATH` in `.env`.
 
 In Docker, moderation is turned on by `MODERATION_ENABLED=true` in `.env`; to use your own list, mount it (see the
-commented volume in `docker-compose.yml`) and set `MODERATION_WORDS_FILE`.
+commented volume in `docker-compose.yml`) and set `MODERATION_WORDS_FILE`. The channel of the moderators and the
+model are `MODERATION_LOG_CHAT_ID` and the `MODERATION_AI_*` variables; the endpoint must be reachable from the
+container, so not `127.0.0.1` for a model on another machine.
 
 Any key can be overridden by an environment variable, `Section__Key` (`Server__Host`), or a command-line argument,
 `--Section:Key=value`; a list takes an index, `Moderation__Chats__Ids__0=12`. In Docker, `docker-compose.yml` maps the variables of `.env` onto them. Invalid values stop
