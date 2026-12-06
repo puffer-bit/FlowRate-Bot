@@ -27,9 +27,15 @@ These settings are managed in GitHub, separately from workflow YAML:
 - Actions enabled, all actions allowed, mandatory action SHA pinning disabled.
 - Default workflow token permissions: read; Actions cannot approve pull request reviews.
 - Fork pull request approval: **all external contributors** require approval by someone with write access.
-- Manual runs require write access; currently the only collaborator is the owner, `puffer-bit`.
-- The default branch disallows deletion and force pushes and requires a pull request with passing tests.
-  Admins can bypass; required check names follow each repository's actual jobs.
+- Manual runs require write access, which collaborators have. Release therefore runs its Tag job in the
+  environment `release`: deployment branches `main` and `*/main`, approval by `puffer-bit` required.
+- Ruleset `main` covers the default branch and every `*/main`: no deletion or force push; a pull request with one
+  approval, dismissed by a new push, the last push approved by someone else, conversations resolved; required checks
+  `Tests`, `Docker image` and `CLA`. Admins can bypass; required check names follow each repository's actual jobs.
+- Ruleset `release tags` covers `v*`: only admins move or delete them. Creation stays open, as a personal
+  repository cannot let the release workflow bypass a ruleset; publishing is held by the environment instead.
+- `.github/CODEOWNERS` requests the review of `puffer-bit`; merged branches are deleted; private vulnerability
+  reporting is on.
 
 ## Bot-specific behavior
 
