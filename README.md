@@ -23,11 +23,26 @@ and moderates the server channels. It is built on the [FlowRate client libraries
 | `/ping` | `pong` |
 | `/version` | `FlowRate Bot <version>` |
 | `/rules` | What the moderation does: deletion and the freeze ladder of `Moderation`; in a chat it does not watch (a direct chat, a group, a channel outside `Moderation:Chats`), that the chat is not moderated; or that it is off |
-| `/play <file\|link>` | Joins the voice channel of whoever asked and plays a file of `Music:Directory` (by its name there) or, with `Music:AllowLinks`, an http(s) link; leaves when it ends. Another `/play` replaces the track. Alone, lists the files |
+| `/play <file\|link>` | Joins the voice channel of whoever asked and plays a file of `Music:Directory` (by its name there) or, with `Music:AllowLinks`, an http(s) link; a link of YouTube or VK goes through yt-dlp with `Music:YtDlp:Enabled`. Leaves when it ends. Another `/play` replaces the track. Alone, lists the files |
 | `/stop` | Stops the music and leaves the voice channel |
 
 The replies and the warnings of the moderation are in the language of `Bot:Language`, one for the whole bot. The
 languages are the ARB files of `src/Bot/Bot.Localization/Languages`, as in the client: English and Russian.
+
+## Links of YouTube and VK
+
+A link of YouTube or of a VK video is a page, not a sound, so GStreamer cannot play it as it is. With
+`Music:YtDlp:Enabled`, `/play` asks [yt-dlp](https://github.com/yt-dlp/yt-dlp) first what the link is (its title and
+length; a live stream or a video longer than `Music:YtDlp:MaxDurationMinutes` is refused before the bot joins the
+channel), then has yt-dlp download its sound and plays it as it comes. Nothing is written to the disk. One video per
+`/play`: the playlist of a link is ignored. VK music (`vk.com/audio`) is not supported by yt-dlp.
+
+yt-dlp does both the reading of the page and the download, through `Music:YtDlp:Proxy` when set: the sites tie the
+address of the sound to the address that asked for it, so both go the same way.
+
+The Docker image holds yt-dlp and [Deno](https://deno.com), which yt-dlp needs for YouTube. For the archive of
+`publish.sh`, install both on the machine and put them in `PATH`. The sites change often and yt-dlp follows them: when
+links that played stop playing, a newer image (or `yt-dlp -U`) is the fix.
 
 ## Moderation
 
@@ -163,6 +178,13 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Music:AllowLinks` | `false` | Whether `/play` also takes http and https links, such as a radio stream. |
 | `Music:Volume` | `1` | The gain of the music, `0`–`2`. |
 | `Music:UseInstalledGStreamer` | `false` | Decode with the GStreamer of the system instead of the runtime of the client the build puts next to the bot (linux-x64 and osx-arm64). |
+| `Music:YtDlp:Enabled` | `false` | Plays links of the sites of `Music:YtDlp:Hosts` through yt-dlp: they are pages, not sounds. Needs `Music:AllowLinks`. See [Links of YouTube and VK](#links-of-youtube-and-vk). |
+| `Music:YtDlp:Path` | `yt-dlp` | The yt-dlp program: a path, or a name looked up in `PATH`. |
+| `Music:YtDlp:Hosts` | `youtube.com`, `youtu.be`, `vk.com`, `vk.ru`, `vkvideo.ru` | The sites whose links go through yt-dlp, each with its subdomains (`music.youtube.com`, `m.vk.com`). |
+| `Music:YtDlp:TimeoutSeconds` | `20` | How long yt-dlp may take to tell what a link is, `1`–`300`. |
+| `Music:YtDlp:MaxDurationMinutes` | `30` | Longer videos are refused; `0` takes any length. Live streams are always refused. |
+| `Music:YtDlp:Proxy` | none | The proxy of yt-dlp, for both the page and the sound: `http://`, `https://` or `socks5://`, with `user:password@` when needed. Keep it out of `appsettings.json` in the repository: user secrets locally, `MUSIC_YTDLP_PROXY` in Docker. |
+| `Music:YtDlp:CookiesFile` | none | A `cookies.txt` (Netscape format) of an account, for videos behind a login or when the site takes the server for a bot. |
 | `Storage:Directory` | `data` (`/data` in the image) | Where the device and the trusted certificates are kept. Empty keeps them in memory, and each start adds a new device. |
 
 A still image is cut square from its middle and sent as a 256 px WebP, as the client does; an animation goes as it

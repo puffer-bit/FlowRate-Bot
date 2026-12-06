@@ -37,6 +37,23 @@ public static class MusicSource
         Uri.TryCreate(source, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     /// <summary>
+    /// Whether <paramref name="link"/> is a page that yt-dlp reads rather than a sound: its host is one of
+    /// <paramref name="hosts"/> or under one of them (www.youtube.com under youtube.com), case aside.
+    /// </summary>
+    public static bool NeedsResolve(string link, IEnumerable<string> hosts)
+    {
+        if (!IsLink(link))
+            return false;
+        var host = new Uri(link).IdnHost;
+        return hosts.Any(allowed =>
+        {
+            var name = allowed.Trim().TrimEnd('.');
+            return name.Length > 0 && (host.Equals(name, StringComparison.OrdinalIgnoreCase)
+                                       || host.EndsWith("." + name, StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    /// <summary>
     /// The full path of <paramref name="name"/> in <paramref name="folder"/>, or null when it leads out of the
     /// folder: an absolute path, "..", and so on. Whether the file is there is not checked.
     /// </summary>

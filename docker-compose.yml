@@ -24,6 +24,13 @@ services:
       Moderation__Enabled: ${MODERATION_ENABLED:-false}
       Moderation__WordsFile: ${MODERATION_WORDS_FILE:-moderation-words.txt}
       Moderation__Notify__TimeZone: ${MODERATION_TIME_ZONE:-}
+      # The music of /play and /stop; the rest of it is in appsettings.json
+      Music__Enabled: ${MUSIC_ENABLED:-false}
+      Music__AllowLinks: ${MUSIC_ALLOW_LINKS:-false}
+      # Links of YouTube and VK through yt-dlp, which the image holds; needs MUSIC_ALLOW_LINKS
+      Music__YtDlp__Enabled: ${MUSIC_YTDLP_ENABLED:-false}
+      Music__YtDlp__Proxy: ${MUSIC_YTDLP_PROXY:-}
+      Music__YtDlp__CookiesFile: ${MUSIC_YTDLP_COOKIES_FILE:-}
     volumes:
       # The saved device and its key: whoever reads it may log in as the bot
       - bot-data:/data
@@ -31,6 +38,10 @@ services:
       # - ./avatar.png:/config/avatar.png:ro
       # The forbidden words, with MODERATION_WORDS_FILE=/config/moderation-words.txt in .env
       # - ./moderation-words.txt:/config/moderation-words.txt:ro
+      # The files /play takes (Music:Directory, next to the bot)
+      # - ./songs:/app/songs:ro
+      # The cookies of yt-dlp, with MUSIC_YTDLP_COOKIES_FILE=/config/cookies.txt in .env
+      # - ./cookies.txt:/config/cookies.txt:ro
 
 volumes:
   bot-data:

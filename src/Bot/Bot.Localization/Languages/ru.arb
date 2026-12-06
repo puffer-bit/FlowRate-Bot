@@ -35,6 +35,9 @@
   "music.joinFailed": "Не получилось зайти в «{session}»: {error}",
   "music.stopped": "Остановлено.",
   "music.notPlaying": "Ничего не играет.",
+  "music.resolveFailed": "Не получилось открыть «{link}»: {error}",
+  "music.live": "«{name}» — прямая трансляция, играют только записи.",
+  "music.tooLong": "«{name}» длиннее {minutes} мин.",
   "moderation.notify.chat": "{user} заморожен на {duration} за нарушение правил.",
   "moderation.notify.direct": "Ваше сообщение в «{chat}» нарушило правила. Вы не сможете писать до {until}."
 }

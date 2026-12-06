@@ -18,7 +18,7 @@ Project paths in this table are relative to `src/`.
 |---|---|---|
 | Domain | `Bot/Bot.Core` | Commands and their replies, the avatar policy, moderation decisions (`Moderation/`: word list and text normalization, chat scope, strikes, freeze ladder, warning text). No reference to the FlowRate packages, so it is tested without a server. |
 | Localization | `Bot/Bot.Localization` | The texts the bot writes in chats: `Languages/*.arb`, one file per language, ICU messages, as in the client (`Texts`, `StringTable`). Referenced by `Bot.Core`. |
-| Host | `Bot/Bot.Worker` | Generic Host worker: settings from `appsettings.json` (`ServerOptions`, `BotOptions`, `StorageOptions`), the FlowRate client, the avatar at login (`AvatarSetup`, `FlowRate.Client.Images`), routing chat messages to `Bot.Core`, moderation actions (`Moderation/ModerationService`: delete, freeze, warn), the music of /play and /stop (`Music/MusicService`: `FlowRate.Client.Hybrid` voice from PCM, `AudioPlayer` of `FlowRate.Client.GStreamer`), the Docker image. |
+| Host | `Bot/Bot.Worker` | Generic Host worker: settings from `appsettings.json` (`ServerOptions`, `BotOptions`, `StorageOptions`), the FlowRate client, the avatar at login (`AvatarSetup`, `FlowRate.Client.Images`), routing chat messages to `Bot.Core`, moderation actions (`Moderation/ModerationService`: delete, freeze, warn), the music of /play and /stop (`Music/MusicService`: `FlowRate.Client.Hybrid` voice from PCM, `AudioPlayer` of `FlowRate.Client.GStreamer`; links of YouTube and VK through yt-dlp, `Music/YtDlp`, its sound decoded as it downloads by `Music/StreamPlayer`), the Docker image with yt-dlp and Deno. |
 | Tests | `Bot/Bot.Core.Tests`, `Bot/Bot.Localization.Tests` | xUnit tests of `Bot.Core` and of `Bot.Localization` (the language files themselves). |
 
 ## Rules
@@ -30,6 +30,7 @@ Project paths in this table are relative to `src/`.
 - The version is `<Version>` of `Bot.Worker.csproj` (semantic, `0.1.1`): the FlowRate client reports it to the server, and the bot logs it at start. Raise it with each release.
 - When the client stops, the bot exits; restarting is the job of the container.
 - Moderation decides in `Bot.Core` (`ModerationPolicy`, time passed in) and acts in `Bot.Worker`. It covers server channels only. Its state is in memory; anything to keep across restarts needs storage first.
+- yt-dlp runs as a process with the link as one argument after `--`, never through a shell. It does all the network work of a link (the page and the sound, through `Music:YtDlp:Proxy`); GStreamer only decodes what it hands over.
 - The forbidden words come from the file of `Moderation:WordsFile` only, and the word is never repeated in a warning.
 
 ## Validation

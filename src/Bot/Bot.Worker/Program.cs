@@ -34,6 +34,8 @@ builder.Services.AddFlowRateClient(options =>
 // Voice channels for the music: the voice is PCM that AudioPlayer writes, no media engine needed
 builder.Services.AddFlowRateHybrid();
 builder.Services.AddOptions<MusicOptions>().BindConfiguration(MusicOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<MusicOptions>, MusicOptionsValidator>();
+builder.Services.AddSingleton<YtDlp>();
 builder.Services.AddSingleton<MusicService>();
 
 builder.Services.AddOptions<ModerationOptions>().BindConfiguration(ModerationOptions.Section).ValidateOnStart();

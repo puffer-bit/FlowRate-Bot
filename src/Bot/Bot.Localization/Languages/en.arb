@@ -35,6 +35,9 @@
   "music.joinFailed": "Cannot join “{session}”: {error}",
   "music.stopped": "Stopped.",
   "music.notPlaying": "Nothing is playing.",
+  "music.resolveFailed": "Cannot open “{link}”: {error}",
+  "music.live": "“{name}” is a live stream; only recordings are played.",
+  "music.tooLong": "“{name}” is longer than {minutes} min.",
   "moderation.notify.chat": "{user} is frozen for {duration} for breaking the rules.",
   "@moderation.notify.chat": {
     "description": "Moderation:Notify:ChatText when it is empty. {user} is a mention of the author; also {chat}, {duration}, {until}, {strike}"
