@@ -23,6 +23,8 @@ and moderates the server channels. It is built on the [FlowRate client libraries
 | `/ping` | `pong` |
 | `/version` | `FlowRate Bot <version>` |
 | `/rules` | What the moderation does: deletion and the freeze ladder of `Moderation`; in a chat it does not watch (a direct chat, a group, a channel outside `Moderation:Chats`), that the chat is not moderated; or that it is off |
+| `/play <file\|link>` | Joins the voice channel of whoever asked and plays a file of `Music:Directory` (by its name there) or, with `Music:AllowLinks`, an http(s) link; leaves when it ends. Another `/play` replaces the track. Alone, lists the files |
+| `/stop` | Stops the music and leaves the voice channel |
 
 The replies and the warnings of the moderation are in the language of `Bot:Language`, one for the whole bot. The
 languages are the ARB files of `src/Bot/Bot.Localization/Languages`, as in the client: English and Russian.
@@ -156,6 +158,11 @@ The settings are in `appsettings.json` (`src/Bot/Bot.Worker/appsettings.json` in
 | `Moderation:Notify:Direct` | `true` | A warning in a direct message to the author. |
 | `Moderation:Notify:ChatText`, `DirectText` | the ones of `Bot:Language` | Your own warnings, in place of the ones of the language, with `{user}`, `{chat}`, `{duration}`, `{until}` and `{strike}`. In `ChatText`, `{user}` is a mention of the author; in `DirectText`, their name. The word itself is never shown. |
 | `Moderation:Notify:TimeZone` | the machine's | The zone of `{until}`, as `Europe/Moscow`; the container runs in UTC. |
+| `Music:Enabled` | `false` | Turns `/play` and `/stop` on. The bot needs the right to join and speak in the voice channels. |
+| `Music:Directory` | `songs` | The folder `/play` takes files from, relative to the folder of the bot or absolute; nothing outside it is played. Whatever GStreamer decodes: mp3, ogg, flac, wav, the sound of a video. |
+| `Music:AllowLinks` | `false` | Whether `/play` also takes http and https links, such as a radio stream. |
+| `Music:Volume` | `1` | The gain of the music, `0`–`2`. |
+| `Music:UseInstalledGStreamer` | `false` | Decode with the GStreamer of the system instead of the runtime of the client the build puts next to the bot (linux-x64 and osx-arm64). |
 | `Storage:Directory` | `data` (`/data` in the image) | Where the device and the trusted certificates are kept. Empty keeps them in memory, and each start adds a new device. |
 
 A still image is cut square from its middle and sent as a 256 px WebP, as the client does; an animation goes as it

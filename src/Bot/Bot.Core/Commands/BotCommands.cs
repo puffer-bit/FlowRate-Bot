@@ -11,8 +11,11 @@ public sealed record ModerationRules(IReadOnlyList<TimeSpan> Freezes, TimeSpan S
 /// <param name="rules">What /rules describes; null when moderation is off.</param>
 public sealed class BotCommands(Texts texts, string version, ModerationRules? rules)
 {
-    /// <summary>The commands in the order /help lists them; the description of /name is the text of "commands.name".</summary>
-    public static IReadOnlyList<string> Names { get; } = ["/help", "/ping", "/version", "/rules"];
+    /// <summary>
+    /// The commands in the order /help lists them; the description of /name is the text of "commands.name". /play and
+    /// /stop are answered by the music (<see cref="Music.MusicCommand"/>), not by <see cref="Reply"/>.
+    /// </summary>
+    public static IReadOnlyList<string> Names { get; } = ["/help", "/ping", "/version", "/rules", "/play", "/stop"];
 
     /// <summary>Whether a chat message is a command of the bot: one of <see cref="Names"/>, alone in the message.</summary>
     public static bool IsCommand(string? text) => text != null && Names.Contains(text.Trim());

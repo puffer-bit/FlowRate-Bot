@@ -1,7 +1,9 @@
 using System.Reflection;
 using Bot.Core.Commands;
+using Bot.Core.Music;
 using Bot.Localization;
 using Bot.Worker.Moderation;
+using Bot.Worker.Music;
 using Client.Application.Coordinator;
 using Client.Core.Chat;
 using Client.Core.Coordinator;
@@ -22,6 +24,7 @@ sealed class ChatBot(
     Texts texts,
     AvatarSetup avatarSetup,
     ModerationService moderation,
+    MusicService music,
     IHostApplicationLifetime application,
     ILogger<ChatBot> logger) : BackgroundService
 {
@@ -55,6 +58,7 @@ sealed class ChatBot(
 
         await avatarSetup.ApplyAsync(session, stoppingToken);
         await moderation.AttachAsync(session);
+        music.Prepare();
 
         var settings = moderationOptions.Value;
         var commands = new BotCommands(texts, Version, settings.Enabled
@@ -65,9 +69,12 @@ sealed class ChatBot(
         // Raised on the socket thread: start the reply and return
         session.TextMessageAdded += (chatId, message) =>
         {
-            if (message.SenderUserId == me || !BotCommands.IsCommand(message.TextContent?.Text))
+            if (message.SenderUserId == me)
                 return;
-            _ = AnswerAsync(session, commands, me, chatId, message.TextContent!.Text);
+            if (MusicCommand.Parse(message.TextContent?.Text) is { } musicCommand)
+                _ = AnswerMusicAsync(session, me, chatId, message.SenderUserId, musicCommand);
+            else if (BotCommands.IsCommand(message.TextContent?.Text))
+                _ = AnswerAsync(session, commands, me, chatId, message.TextContent!.Text);
         };
 
         // Until stopped: then the client disconnects as it is disposed
@@ -79,25 +86,43 @@ sealed class ChatBot(
         (typeof(ChatBot).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
          ?? "0.0.0").Split('+')[0];
 
+    async Task AnswerMusicAsync(ICoordinatorSession session, int me, int chatId, int userId, MusicCommand command)
+    {
+        try
+        {
+            var reply = await music.HandleAsync(session, userId, command, text => SayAsync(session, me, chatId, text));
+            await SayAsync(session, me, chatId, reply);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Music command in chat {ChatId} failed", chatId);
+        }
+    }
+
     async Task AnswerAsync(ICoordinatorSession session, BotCommands commands, int me, int chatId, string command)
     {
         try
         {
             if (commands.Reply(command, await moderation.CoversAsync(chatId)) is not { } text)
                 return;
-            var result = await session.SendChatMessage(new NewChatMessage
-            {
-                ChatId = chatId,
-                SenderUserId = me,
-                SentTime = DateTimeOffset.UtcNow,
-                TextContent = ChatTextContent.FromUserInput(text)
-            });
-            if (!result.IsSuccess)
-                logger.LogWarning("Reply to chat {ChatId} refused: {Error}", chatId, result.Error);
+            await SayAsync(session, me, chatId, text);
         }
         catch (Exception e)
         {
             logger.LogError(e, "Reply to chat {ChatId} failed", chatId);
         }
+    }
+
+    async Task SayAsync(ICoordinatorSession session, int me, int chatId, string text)
+    {
+        var result = await session.SendChatMessage(new NewChatMessage
+        {
+            ChatId = chatId,
+            SenderUserId = me,
+            SentTime = DateTimeOffset.UtcNow,
+            TextContent = ChatTextContent.FromUserInput(text)
+        });
+        if (!result.IsSuccess)
+            logger.LogWarning("Reply to chat {ChatId} refused: {Error}", chatId, result.Error);
     }
 }

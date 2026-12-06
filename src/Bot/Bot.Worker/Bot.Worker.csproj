@@ -14,8 +14,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="FlowRate.Client.Hosting" Version="0.1.0-preview" />
-        <PackageReference Include="FlowRate.Client.Images" Version="0.1.0-preview" />
+        <PackageReference Include="FlowRate.Client.Hosting" Version="0.2.0-preview" />
+        <PackageReference Include="FlowRate.Client.Images" Version="0.2.0-preview" />
+        <PackageReference Include="FlowRate.Client.Hybrid" Version="0.2.0-preview" />
+        <!-- AudioPlayer of the music: decodes files and links with GStreamer, its runtime of the client next to the bot -->
+        <PackageReference Include="FlowRate.Client.GStreamer" Version="0.2.0-preview" />
+        <PackageReference Include="FlowRate.Client.GStreamer.Runtime.linux-x64" Version="1.28.7.1" />
+        <PackageReference Include="FlowRate.Client.GStreamer.Runtime.osx-arm64" Version="1.28.7.1" />
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.13" />
         <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.13" />
     </ItemGroup>
@@ -24,6 +29,9 @@
         <!-- The saved device and its key of a local run: never in a build, a package or an image -->
         <Content Remove="data/**" />
         <None Remove="data/**" />
+        <!-- The music folder of a local run, mounted in Docker -->
+        <Content Remove="songs/**" />
+        <None Remove="songs/**" />
     </ItemGroup>
 
     <ItemGroup>

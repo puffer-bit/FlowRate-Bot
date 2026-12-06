@@ -26,7 +26,9 @@ public class BotCommandsTests
     public void Help_ListsEveryCommand() =>
         Assert.Equal(
             "Команды:\n/help — список команд\n/ping — проверить, что бот на связи\n/version — версия бота\n"
-            + "/rules — правила модерации",
+            + "/rules — правила модерации\n"
+            + "/play — включить файл из папки с музыкой или ссылку в вашем голосовом канале; без имени — список файлов\n"
+            + "/stop — остановить музыку и выйти из голосового канала",
             _commands.Reply("/help", true));
 
     [Fact]

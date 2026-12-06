@@ -44,3 +44,5 @@ Thumbs.db
 *.orig
 *.rej
 data/
+# The music folder of a local run (Music:Directory)
+src/Bot/Bot.Worker/songs/

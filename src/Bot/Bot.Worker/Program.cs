@@ -1,7 +1,9 @@
 using Bot.Localization;
 using Bot.Worker;
 using Bot.Worker.Moderation;
+using Bot.Worker.Music;
 using Client.Hosting;
+using Client.Hybrid;
 using Microsoft.Extensions.Options;
 
 // Published, relative paths (appsettings.json, data, the avatar, the words) are next to the executable wherever it is
@@ -29,6 +31,10 @@ builder.Services.AddFlowRateClient(options =>
     options.DeviceName = bot.DeviceName;
     options.StateDirectory = string.IsNullOrWhiteSpace(storage.Directory) ? null : storage.Directory;
 });
+// Voice channels for the music: the voice is PCM that AudioPlayer writes, no media engine needed
+builder.Services.AddFlowRateHybrid();
+builder.Services.AddOptions<MusicOptions>().BindConfiguration(MusicOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddSingleton<MusicService>();
 
 builder.Services.AddOptions<ModerationOptions>().BindConfiguration(ModerationOptions.Section).ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<ModerationOptions>, ModerationOptionsValidator>();

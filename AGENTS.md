@@ -18,7 +18,7 @@ Project paths in this table are relative to `src/`.
 |---|---|---|
 | Domain | `Bot/Bot.Core` | Commands and their replies, the avatar policy, moderation decisions (`Moderation/`: word list and text normalization, chat scope, strikes, freeze ladder, warning text). No reference to the FlowRate packages, so it is tested without a server. |
 | Localization | `Bot/Bot.Localization` | The texts the bot writes in chats: `Languages/*.arb`, one file per language, ICU messages, as in the client (`Texts`, `StringTable`). Referenced by `Bot.Core`. |
-| Host | `Bot/Bot.Worker` | Generic Host worker: settings from `appsettings.json` (`ServerOptions`, `BotOptions`, `StorageOptions`), the FlowRate client, the avatar at login (`AvatarSetup`, `FlowRate.Client.Images`), routing chat messages to `Bot.Core`, moderation actions (`Moderation/ModerationService`: delete, freeze, warn), the Docker image. |
+| Host | `Bot/Bot.Worker` | Generic Host worker: settings from `appsettings.json` (`ServerOptions`, `BotOptions`, `StorageOptions`), the FlowRate client, the avatar at login (`AvatarSetup`, `FlowRate.Client.Images`), routing chat messages to `Bot.Core`, moderation actions (`Moderation/ModerationService`: delete, freeze, warn), the music of /play and /stop (`Music/MusicService`: `FlowRate.Client.Hybrid` voice from PCM, `AudioPlayer` of `FlowRate.Client.GStreamer`), the Docker image. |
 | Tests | `Bot/Bot.Core.Tests`, `Bot/Bot.Localization.Tests` | xUnit tests of `Bot.Core` and of `Bot.Localization` (the language files themselves). |
 
 ## Rules
